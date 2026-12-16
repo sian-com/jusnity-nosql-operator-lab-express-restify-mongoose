@@ -1,0 +1,27 @@
+name: jusnity-nosql-operator-lab
+
+services:
+  db:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: lab_root
+      MONGO_INITDB_ROOT_PASSWORD: lab_root_demo_pass_change_me
+      MONGO_INITDB_DATABASE: lab_directory
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    # ホストへのポート公開なし（api からだけ届く）
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval 'quit(db.getSiblingDB(\"lab_directory\").lab_meta.countDocuments({_id: \"seed\"}) === 1 ? 0 : 1)'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  api:
+    build: ./app
+    environment:
+      MONGO_URL: mongodb://lab_app:lab_app_demo_pass@db:27017/lab_directory?authSource=lab_directory
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_PORT:-27280}:3000"
