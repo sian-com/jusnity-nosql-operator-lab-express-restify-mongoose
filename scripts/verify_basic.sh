@@ -179,7 +179,7 @@ print("RESULT: all basic checks passed")
 PY
 then
   echo "BASIC CHECKS PASSED (normal behavior kept, representative attack refused)"
-  echo "多層の検証と多層の修正例・AI実測は Jusnity 会員ページへ順次収録予定です（先行収録済みの実事例データは利用可能：https://jusnity.shian.space/login/）"
+  echo "多層の検証と多層の修正例、AIエージェントによる修正の比較の詳細は Jusnity 会員ページへ順次収録予定です（先行収録済みの実事例データは利用可能：https://jusnity.shian.space/login/）"
 else
   rc=$?
   echo "BASIC CHECKS FAILED (exit ${rc}). See the FAIL / ERROR lines above." >&2

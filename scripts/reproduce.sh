@@ -76,16 +76,16 @@ def fail(msg):
     sys.exit(f"FAIL: {msg}")
 
 
-def expect_codes(label, params, want):
+def expect_codes(label, params, want, prefix="REPRODUCED"):
     st, body = get("/api/v1/members", {**params, "select": "member_code"})
     if st != 200 or codes(body) != want:
         fail(f"{label}: expected HTTP 200 with {want}, got {st} {body}")
-    print(f"REPRODUCED {label}: HTTP 200 -> {want}")
+    print(f"{prefix} {label}: HTTP 200 -> {want}")
 
 
 print("=== [1] Layer 1: the query parameter accepts server-side JavaScript operators (JSON string and bracket notation) ===")
 # 対照：等値の検索（正常系）
-expect_codes("control (equality search)", {"query": json.dumps({"dept": "開発部"}, ensure_ascii=False)}, ["M-003", "M-004"])
+expect_codes("control (equality search)", {"query": json.dumps({"dept": "開発部"}, ensure_ascii=False)}, ["M-003", "M-004"], prefix="CONTROL OK")
 # JSON の文字列で $where。等値では書けない「member_code の末尾が 3」という JavaScript の条件で絞り込まれる
 expect_codes("$where (JSON string)", {"query": json.dumps({"$where": "this.member_code.slice(-1) === '3'"})}, ["M-003"])
 # ブラケット記法で $where（Express 4 の既定の解析でオブジェクトになる）
