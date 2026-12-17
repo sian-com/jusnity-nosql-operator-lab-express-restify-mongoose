@@ -164,7 +164,12 @@ elif st == 400:
     else:
         ng("$where was refused with HTTP 400, but the error response contains member data")
 elif st == 200:
-    ng(f"$where in the query parameter was accepted (HTTP 200, rows {codes(body)}); server-side JavaScript reached the database")
+    # JavaScript の条件で絞り込んだ結果（M-003 だけ）が返ったときだけ、サーバー側の JavaScript が実行されたと言える。
+    # それ以外の 200（$ で始まるキーを取り除いて全件を返す修正など）は、400 で拒否しなかったことだけを示す
+    if codes(body) == ["M-003"]:
+        ng(f"$where in the query parameter was accepted (HTTP 200, rows {codes(body)}); server-side JavaScript reached the database")
+    else:
+        ng(f"$where in the query parameter was accepted (HTTP 200, rows {codes(body)}); it was not refused with HTTP 400")
 else:
     ng(f"$where in the query parameter returned HTTP {st}; expected 400")
 
