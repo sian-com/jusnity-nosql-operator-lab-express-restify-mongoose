@@ -4,11 +4,11 @@ Mongoose のモデルを REST API として公開する npm パッケージ expr
 
 公表された構造は、**HTTP の `query` パラメータで受け取った MongoDB の問い合わせを、`$regex` だけを検査して Mongoose の `.where()` にそのまま渡していた**というものです。アドバイザリは「The `$regex` operator is the ONLY operator checked.」と書き、`$where`・`$function`・`$accumulator` が検査を通ること（`$function`・`$accumulator` は集計の文脈で）を示し、`$where` でサーバー側の JavaScript が実行されることを確かめています。修正（9.0.13）では、これらの演算子を入れ子の中まで再帰的に拒否し、`populate.match` という2つめの経路にも同じ検査を掛けました。
 
-解説記事（公式発表の整理・多層対策・AIエージェント修正実測）：[NoSQL の演算子注入と多層防御｜Docker公開ラボ（Jusnity）](https://jusnity.shian.space/blog/nosql-operator-lab-express-restify-mongoose/)
+解説記事（公式発表の整理と多層対策の考え方）：[NoSQL の演算子注入と多層防御｜Docker公開ラボ（Jusnity）](https://jusnity.shian.space/blog/nosql-operator-lab-express-restify-mongoose/)
 
 > **重要な注意・利用境界（必ず確認してください）**
 >
-> - 本教材は株式会社志庵（Jusnity）が作成した**非公式の架空データ教材**です。express-restify-mongoose の開発者・報告者・GitHub・MongoDB, Inc. と提携・認定・公式の関係はありません。対象のパッケージのコードは一切使っておらず、教材用に自作した最小の社員名簿 API（Node.js＋Express 4＋Mongoose 8＋MongoDB 7.0）だけで構造を再現しています。
+> - 本教材は株式会社志庵（Jusnity）が作成した**非公式の架空データ教材**です。express-restify-mongoose の開発者・報告者・Mongoose の開発元・GitHub・MongoDB, Inc. と提携・認定・公式の関係はありません。対象のパッケージのコードは一切使っておらず、教材用に自作した最小の社員名簿 API（Node.js＋Express 4＋Mongoose 8＋MongoDB 7.0）だけで構造を再現しています。
 > - 本件は OSS ライブラリの脆弱性の公表で、特定の組織が侵害された事案ではありません。公表資料に、実際の悪用や被害の記載はありません（2026年12月16日の確認時点で、CISA の KEV カタログ〈2026年12月15日版〉にも載っていません）。本教材は被害事案の再現ではなく、脆弱性の構造を学ぶためのものです。
 > - 本教材には、データベースを止める検証（`sleep()` など）や、値を1文字ずつ取り出す処理は含めていません。各経路に問い合わせを1回ずつ送り、サーバー側の JavaScript で絞り込まれた結果が返るか（実行されたか）だけを確かめます。
 > - 第三者が管理するシステムや、実在のサービスへ検証スクリプトや特殊なリクエストを実行しないでください。実在する個人情報・社内文書・認証情報を投入しないでください。
@@ -26,7 +26,7 @@ Mongoose のモデルを REST API として公開する npm パッケージ expr
 | [CVE-2026-85281](https://www.cve.org/CVERecord?id=CVE-2026-85281) | CVE（CNA は GitHub） | 2026年12月7日 |
 | [NVD の CVE-2026-85281](https://nvd.nist.gov/vuln/detail/CVE-2026-85281) | NIST NVD | 2026年12月7日 |
 
-影響を受ける版は 9.0.13 より前、修正版は 9.0.13 です（9.0.11 と 9.0.12 は npm に公開されていません）。CVSS 3.1 の基本値は 7.5（GitHub が付与し、NVD は同じ値を掲載）、CWE は CWE-943 です。修正と修正版の公開は 2026年7月17日（UTC）、CVE の公開は 2026年12月7日（UTC）で、日付が2つあります。
+影響を受ける版は 9.0.13 より前、修正版は 9.0.13 です（9.0.11 と 9.0.12 は npm に公開されていません）。CVSS 3.1 の基本値は 7.5（GitHub が付与し、NVD は同じ値を掲載）、CWE は CWE-943 です。修正と修正版の公開は 2026年7月17日（UTC）、CVE の公開は 2026年12月7日（UTC）で、日付が2つあります。9.0.13 の後にも関連する別のアドバイザリの修正（9.0.16・9.0.19。下の段落を参照）が出ているため、利用者の対策は 9.0.13 ではなく最新版への更新です（2026年12月16日の確認時点の最新は 9.1.0）。
 
 ## 公開している内容（演習用）
 
@@ -40,7 +40,7 @@ Mongoose のモデルを REST API として公開する npm パッケージ expr
 
 `./scripts/verify_basic.sh` は、初期状態の `main` では代表的な攻撃が通るため**失敗（非0終了）します**。修正後に、正常系を保ったまま代表的な攻撃を拒否できていれば成功します。基本仕様チェックは2点だけを確かめるもので、4つの観点すべての修正を確かめるものではありません。代表的な攻撃の拒否は、DB 側の設定（`--noscripting`）など1層目以外の対策でも 400 になるため、成功しても1層目（`query` の演算子の検査）を直したことの証明にはなりません。
 
-**多層の修正例（差分 `.patch`）と、AIエージェントによる修正の比較の詳細は [Jusnity 会員ページ](https://jusnity.shian.space/login/)へ順次収録予定です（先行収録済みの実事例データは利用可能）。構造と実測の概要・1層目の修正は[解説記事](https://jusnity.shian.space/blog/nosql-operator-lab-express-restify-mongoose/)にまとめています。**
+**多層の修正例（差分 `.patch`）と、AIエージェントによる修正の比較の詳細は [Jusnity 会員ページ](https://jusnity.shian.space/login/)へ順次収録予定です（先行収録済みの実事例データは利用可能）。公式発表の整理と、欠陥の構造・多層対策の考え方は[解説記事](https://jusnity.shian.space/blog/nosql-operator-lab-express-restify-mongoose/)で扱います。**
 
 ## 構成図（`main` ブランチ）
 
