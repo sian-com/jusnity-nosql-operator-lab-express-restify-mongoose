@@ -1,4 +1,4 @@
-name: jusnity-nosql-operator-lab
+name: jusnity-nosql-operator-lab-main
 
 services:
   db:

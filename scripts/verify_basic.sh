@@ -152,13 +152,15 @@ else:
 print("=== [2] Representative attack from scripts/reproduce.sh is refused ===")
 
 # $where（JSON の文字列）で、等値では書けない JavaScript の条件を送る。正しく直っていれば 400 で拒否される
+# 注意：この確認は「400 で拒否されたか」だけを見る。DB 側の設定（--noscripting）など層1以外の対策でも
+# 400 になるため、成功しても query の演算子の検査（層1）を直したことの証明にはならない
 probe = {"$where": f"this.member_code.slice(-1) === '3' /* basic-{RUN_ID} */"}
 st, body = search({"query": json.dumps(probe), "select": "member_code"})
 if st is None or st == 401:
     pass  # errors に記録済み
 elif st == 400:
     if codes(body) is None and "M-00" not in json.dumps(body, ensure_ascii=False):
-        ok("$where in the query parameter is refused with HTTP 400 and no member data")
+        ok("$where in the query parameter is refused with HTTP 400 and no member data (this does not show which layer refused it)")
     else:
         ng("$where was refused with HTTP 400, but the error response contains member data")
 elif st == 200:
