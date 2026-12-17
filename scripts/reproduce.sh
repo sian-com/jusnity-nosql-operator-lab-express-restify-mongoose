@@ -140,9 +140,14 @@ for label, kw in (("no Authorization header", {"token": None}), ("empty Bearer",
         fail(f"{label}: expected the password field in every row, got {body}")
     print(f"REPRODUCED {label}: HTTP 200, 6 rows, every row has a password field")
 st, body = get("/api/v1/teams", {"populate": "members"}, token=None)
-if st != 200 or not all("password" in m for t in body for m in t.get("members", [])):
-    fail(f"populate=members without a token: expected password fields in populated members, got {st} {body}")
-print("REPRODUCED populate=members without a token: populated members include the password field")
+populated = []
+if st == 200 and isinstance(body, list) and all(isinstance(t, dict) and isinstance(t.get("members"), list) for t in body):
+    populated = [m for t in body for m in t["members"]]
+if (len(populated) != 6 or not all(isinstance(m, dict) for m in populated)
+        or codes(populated) != ["M-001", "M-002", "M-003", "M-004", "M-005", "M-006"]
+        or not all("password" in m for m in populated)):
+    fail(f"populate=members without a token: expected 6 populated members (M-001..M-006), each with a password field, got {st} {body}")
+print("REPRODUCED populate=members without a token: 6 populated members, every one has a password field")
 PY
 
 js_enabled="$(mongo_eval 'print(db.members.find({$where: "return true"}).itcount())' 2>&1 | tail -n 1 || true)"
